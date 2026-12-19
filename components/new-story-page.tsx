@@ -205,18 +205,11 @@ const PROFILE_ITEM =
  * The header and intro are carried over from the previous home page, minus
  * its `dark:` colours: this page stays white whatever the theme, so those
  * would turn the text near-white on white.
- *
- * The wave footer peeks in at the bottom of the screen the whole time: it is
- * sticky with its bottom pushed below the screen, so only the top half shows
- * (`--wave-peek` of `--wave-height`) and the page scrolls up behind it. At the
- * end of the page it reaches its own place and shows in full. The main area is
- * at least a screen tall minus the peek, so even a short page opens on just
- * the peek and scrolls down to the full wave.
  */
 export function NewStoryPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-white text-black [--wave-height:clamp(240px,38vh,380px)] [--wave-peek:calc(var(--wave-height)*0.5)]">
-      <main className="min-h-[calc(100dvh-var(--wave-peek))] flex-1 px-6 py-10 sm:px-10 sm:py-12 lg:py-16">
+    <div className="flex min-h-dvh flex-col bg-white text-black">
+      <main className="flex-1 px-6 py-10 sm:px-10 sm:py-12 lg:py-16">
         <div className="mx-auto w-full max-w-xl">
           <header>
             <h1 className="font-pixel text-xl font-normal uppercase leading-5 text-neutral-900">
@@ -317,7 +310,7 @@ export function NewStoryPage() {
           ))}
         </section>
       </main>
-      <WaveFooter className="sticky bottom-[calc(var(--wave-peek)-var(--wave-height))] h-[var(--wave-height)]" />
+      <WaveFooter />
     </div>
   );
 }

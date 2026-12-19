@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 @layer base {
-  /* `clip` stops sideways scroll like `hidden`, but without turning body into
-     a scroll container, which would stop `position: sticky` (the wave footer)
-     from sticking to the screen. `hidden` stays as the fallback. */
+  /* `clip` stops sideways scroll like `hidden`, without turning body into a
+     scroll container or creating a stacking context. `hidden` stays as the
+     fallback. */
   html,
   body {
     @apply overflow-x-hidden;
@@ -17,7 +17,7 @@
     font-family:
       var(--font-pp-mori), 'SF Pro Text', 'SF Pro Icons', 'Helvetica Neue',
       Helvetica, Arial, sans-serif;
-    @apply bg-white text-black;
+    @apply text-black;
   }
 
   ::selection {
