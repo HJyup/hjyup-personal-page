@@ -5,11 +5,9 @@ import { useEffect, useRef } from 'react';
 import {
   createWaveAnimation,
   WAVE_LOOP_MS,
+  WAVE_STILL_AT,
 } from '@/components/wave-footer/animate-wave-footer';
-import {
-  renderWaveFooter,
-  type WavePalette,
-} from '@/components/wave-footer/render-wave-footer';
+import { type WavePalette } from '@/components/wave-footer/wave-shared';
 
 /** CSS px per wave pixel. */
 const CELL = 3;
@@ -23,7 +21,8 @@ const CELL = 3;
  *
  * The wave breathes in a slow loop (see `animate-wave-footer.ts`). It only
  * runs while the footer is on screen, and anyone who asks their system for
- * reduced motion gets the still wave instead, as does `animated={false}`.
+ * reduced motion gets one still frame of it instead, as does
+ * `animated={false}`.
  *
  * `palette` picks the colours: `ocean` (bright blues, the default) or `teal`
  * (the first, muted take).
@@ -81,21 +80,16 @@ export function WaveFooter({
       stop();
       paint = null;
 
-      if (still) {
-        const { columns, rows, pixels } = renderWaveFooter(
-          width,
-          height,
-          CELL,
-          palette,
-        );
-        fit(columns, rows);
-        context.putImageData(new ImageData(pixels, columns, rows), 0, 0);
-        return;
-      }
-
       const wave = createWaveAnimation(width, height, CELL, palette);
       const image = new ImageData(wave.columns, wave.rows);
       fit(wave.columns, wave.rows);
+
+      if (still) {
+        wave.paint(WAVE_STILL_AT, image.data);
+        context.putImageData(image, 0, 0);
+        return;
+      }
+
       paint = now => {
         wave.paint((now % WAVE_LOOP_MS) / WAVE_LOOP_MS, image.data);
         context.putImageData(image, 0, 0);

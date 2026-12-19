@@ -1,6 +1,5 @@
 /**
- * The footer wave, breathing. The still version (`render-wave-footer.ts`) is
- * one frame of a scene; this keeps the scene and lets it move a little:
+ * The footer wave, breathing. It moves only a little, in a loop:
  *
  * - The waterline rises a few pixels and sinks back once per loop. It comes
  *   in quicker than it goes out, so the wave arrives, then slowly dies down.
@@ -9,8 +8,11 @@
  *   deep ocean blues again.
  * - Faint bands of colour roll up through the water towards the foam, like
  *   swells seen from above.
- * - The foam lace and the long streaks slowly reshape, and the glints on the
- *   water fade in and out.
+ * - The foam lace and the long streaks ride up and down with the water and
+ *   drift slowly sideways, two layers sliding past each other so they travel
+ *   and reshape rather than fade in place.
+ * - Streaks can lighten the water only so far, so no foam-white blobs float
+ *   in the middle of it.
  *
  * Every one of those repeats a whole number of times per `WAVE_LOOP_MS`, so
  * the loop joins up with no seam. Noise is expensive and the grid is small,
@@ -33,7 +35,7 @@ import {
   waterline,
   WAVE_PALETTES,
   type WavePalette,
-} from '@/components/wave-footer/render-wave-footer';
+} from '@/components/wave-footer/wave-shared';
 
 /** One full breath of the wave. */
 export const WAVE_LOOP_MS = 12_000;
@@ -67,6 +69,8 @@ const DRIFT: Record<WavePalette, readonly Rgb[]> = {
 
 /** Peak of `sin θ + 0.22 sin 2θ`, at θ ≈ 70°. */
 const SURGE_PEAK = 1.0811;
+/** Where in the loop (0–1) that peak falls: the wave is all the way in. */
+const PEAK_AT = 0.195;
 
 /**
  * How far in the wave is, from 0 (pulled back) to 1 (all the way in), over
@@ -87,6 +91,121 @@ const BAND_DEPTH = 12;
 const THIN_OUT = 0.16;
 /** Above this many px over the waterline, every frame is plain white. */
 const WHITE_ABOVE = 60;
+/**
+ * The lightest depth (px) that streaks and broken water can pull open water
+ * up to — light aqua on the ramp, short of the foam colours.
+ */
+const LIGHTEST = 26;
+/** Extra rows above and below the texture grid, in px, for vertical drift. */
+const DRIFT_PAD = 16;
+
+/** A frame for when nothing should move: the wave all the way in. */
+export const WAVE_STILL_AT = PEAK_AT;
+
+/**
+ * A noise texture that drifts. `fx`/`fy` scale the noise across and down;
+ * each loop its sampling point goes once round an ellipse `dx` px wide and
+ * `dy` px tall, starting `phase` radians in. Two layers on opposite-going
+ * ellipses slide past each other, so the sum both travels and reshapes,
+ * never just fading in place, and still comes back to the start each loop.
+ *
+ * `anchor` says what the texture is pinned to as the wave breathes. `edge`
+ * follows the curve of the waterline, which suits the foam lace. `water`
+ * stays level and just rises and sinks with the wave, which keeps the long
+ * streaks horizontal like the reference rather than echoing the waterline's
+ * curve all the way down like contour lines.
+ */
+type Texture = {
+  seed: number;
+  fx: number;
+  fy: number;
+  dx: number;
+  dy: number;
+  phase: number;
+  anchor: 'edge' | 'water';
+};
+
+/**
+ * In order: the foam lace (two layers), the long streaks (two layers), the
+ * grain of the second line of broken water, and the phase shift that bends
+ * the swell bands. Lace drifts less than streaks, so the edge stays calm.
+ */
+const TEXTURES: Texture[] = [
+  { seed: 23, fx: 0.02, fy: 0.03, dx: 24, dy: 4, phase: 0, anchor: 'edge' },
+  { seed: 29, fx: 0.02, fy: 0.03, dx: -20, dy: 3, phase: 1.7, anchor: 'edge' },
+  {
+    seed: 37,
+    fx: 0.0045,
+    fy: 0.06,
+    dx: 50,
+    dy: 3,
+    phase: 0.4,
+    anchor: 'water',
+  },
+  {
+    seed: 41,
+    fx: 0.0045,
+    fy: 0.06,
+    dx: -40,
+    dy: 3,
+    phase: 2.2,
+    anchor: 'water',
+  },
+  { seed: 61, fx: 0.012, fy: 0.04, dx: 30, dy: 0, phase: 1, anchor: 'water' },
+  { seed: 67, fx: 0.0025, fy: 0.008, dx: 0, dy: 0, phase: 0, anchor: 'water' },
+];
+
+/**
+ * Texture grid. Columns match the screen's, with spare columns either side
+ * for the drift. Rows run down in px from `vMin`: below the waterline for an
+ * `edge` texture, from the top of the frame for a `water` one.
+ */
+type Grid = {
+  width: number;
+  height: number;
+  margin: number;
+  vMin: number;
+  cell: number;
+};
+
+/** Where a texture sits this frame, in grid cells. */
+type Offset = { ix: number; tx: number; oy: number };
+
+function bake(grid: Grid, texture: Texture): Float32Array {
+  const field = new Float32Array(grid.width * grid.height);
+  for (let v = 0; v < grid.height; v++) {
+    const down = grid.vMin + v * grid.cell;
+    for (let g = 0; g < grid.width; g++) {
+      const px = (g - grid.margin) * grid.cell;
+      field[v * grid.width + g] = fbm(
+        px * texture.fx,
+        down * texture.fy,
+        texture.seed,
+      );
+    }
+  }
+  return field;
+}
+
+/** Bilinear read of a baked texture for screen column `x` at grid row `gv`. */
+function sample(
+  field: Float32Array,
+  grid: Grid,
+  x: number,
+  gv: number,
+  at: Offset,
+): number {
+  const w = grid.width;
+  let v = gv - at.oy;
+  if (v < 0) v = 0;
+  else if (v > grid.height - 1.001) v = grid.height - 1.001;
+  const iv = Math.floor(v);
+  const tv = v - iv;
+  const i = iv * w + x + at.ix;
+  const top = field[i] + (field[i + 1] - field[i]) * at.tx;
+  const bottom = field[i + w] + (field[i + w + 1] - field[i + w]) * at.tx;
+  return top + (bottom - top) * tv;
+}
 
 export type WaveAnimation = {
   columns: number;
@@ -105,7 +224,7 @@ export function createWaveAnimation(
   const rows = Math.max(1, Math.ceil(height / cell));
   const cells = columns * rows;
 
-  const { ramp, sparkle } = WAVE_PALETTES[palette];
+  const { ramp } = WAVE_PALETTES[palette];
   const stops = ramp.length;
   const stopDepth = Float32Array.from(ramp, ([depth]) => depth);
   const from = ramp.map(([, color]) => color);
@@ -133,41 +252,45 @@ export function createWaveAnimation(
     delay[x] = 0.05 * u;
   }
 
-  // Per cell. Each reshaping texture is two independent fields mixed by the
-  // cosine and sine of the loop angle: the blend changes all the time but its
-  // strength stays even, and it comes back to the start after one loop. At
-  // the start of the loop the A fields alone match the still footer.
-  const frayA = new Float32Array(cells);
-  const frayB = new Float32Array(cells);
-  const streakA = new Float32Array(cells);
-  const streakB = new Float32Array(cells);
-  const ridgeGrain = new Float32Array(cells);
-  const bandShift = new Float32Array(cells);
+  // Textures are baked once onto grids that move with the water, so they rise
+  // and fall with it instead of the water sliding under them. Both grids
+  // share columns, with slack on every side for the drift.
+  let lowestEdge = Infinity;
+  for (let x = 0; x < columns; x++) lowestEdge = Math.min(lowestEdge, edge[x]);
+  const reach = Math.max(...TEXTURES.map(t => Math.abs(t.dx)));
+  const margin = Math.ceil(reach / cell) + 2;
+  const gridFor = (vMin: number, vMax: number): Grid => ({
+    width: columns + 2 * margin,
+    height: Math.ceil((vMax - vMin) / cell) + 2,
+    margin,
+    vMin,
+    cell,
+  });
+  const grids = {
+    edge: gridFor(
+      -WHITE_ABOVE - DRIFT_PAD,
+      (rows - 1) * cell - lowestEdge + lift + DRIFT_PAD,
+    ),
+    water: gridFor(-DRIFT_PAD, (rows - 1) * cell + lift + DRIFT_PAD),
+  };
+  const [frayA, frayB, streakA, streakB, ridgeGrain, bandShift] = TEXTURES.map(
+    texture => bake(grids[texture.anchor], texture),
+  );
+  const { edge: edgeGrid, water: waterGrid } = grids;
+
+  // Per screen cell: the dither threshold.
   const threshold = new Float32Array(cells);
-  const glint = new Float32Array(cells);
   for (let y = 0; y < rows; y++) {
-    const py = y * cell;
     for (let x = 0; x < columns; x++) {
-      const px = x * cell;
-      const i = y * columns + x;
-      frayA[i] = fbm(px * 0.02, py * 0.03, 23) - 0.5;
-      frayB[i] = fbm(px * 0.02, py * 0.03, 29) - 0.5;
-      streakA[i] = fbm(px * 0.0045, py * 0.06, 37) - 0.47;
-      streakB[i] = fbm(px * 0.0045, py * 0.06, 41) - 0.5;
-      ridgeGrain[i] = fbm(px * 0.012, py * 0.04, 61);
-      bandShift[i] = fbm(px * 0.0025, py * 0.008, 67) * TAU * 1.5;
-      threshold[i] =
+      threshold[y * columns + x] =
         BAYER[(y & 3) * 4 + (x & 3)] * 0.75 + hash(x, y, 71) * 0.25;
-      const speck = hash(x, y, 89);
-      const dash = hash(Math.floor(x / 3), y, 101);
-      glint[i] = speck < 0.012 || dash < 0.003 ? hash(x, y, 107) : -1;
     }
   }
 
+  const frameOffsets = TEXTURES.map(() => ({ ix: 0, tx: 0, oy: 0 }));
+
   const paint = (p: number, out: Uint8ClampedArray) => {
     const angle = p * TAU;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
     const inNow = surge(p);
 
     // Thinner water reads greener; a slower, offset drift keeps the colour
@@ -186,8 +309,20 @@ export function createWaveAnimation(
       thinNow[x] = 1 - THIN_OUT * (1 - inHere);
     }
 
+    // Each texture sits a little way round its ellipse this frame. The column
+    // shift is the same for every cell, so split it into whole and fraction
+    // once here.
+    for (let t = 0; t < TEXTURES.length; t++) {
+      const { dx, dy, phase } = TEXTURES[t];
+      const sx = margin - (dx * Math.cos(angle + phase)) / cell;
+      const ix = Math.floor(sx);
+      frameOffsets[t].ix = ix;
+      frameOffsets[t].tx = sx - ix;
+      frameOffsets[t].oy = (dy * Math.sin(angle + phase)) / cell;
+    }
+    const [fa, fb, sa, sb, rg, bs] = frameOffsets;
+
     const bandPhase = 2 * angle;
-    const glintPhase = 2 * angle;
 
     for (let y = 0; y < rows; y++) {
       const py = y * cell;
@@ -204,20 +339,52 @@ export function createWaveAnimation(
           continue;
         }
 
-        let depth = raw + (frayA[i] * cos + frayB[i] * sin) * 26;
+        // Rows on the two texture grids, before each texture's own drift:
+        // depth below the waterline, and height in the water as it rises.
+        const gvEdge = (raw - edgeGrid.vMin) / cell;
+        const gvWater = (py + edge[x] - edgeNow[x] - waterGrid.vMin) / cell;
+
+        // Two layers drifting past each other: the pattern moves and
+        // reshapes, and averaging two fields needs √2 to keep its strength.
+        const fray =
+          (sample(frayA, edgeGrid, x, gvEdge, fa) +
+            sample(frayB, edgeGrid, x, gvEdge, fb) -
+            1) *
+          Math.SQRT1_2;
+        let depth = raw + fray * 26;
 
         if (raw > 0) {
-          const reach = smoothstep(0, 110, raw);
-          depth -= (streakA[i] * cos + streakB[i] * sin) * 150 * reach;
+          const base = depth;
+          const reachHere = smoothstep(0, 110, raw);
+          const streak =
+            (sample(streakA, waterGrid, x, gvWater, sa) +
+              sample(streakB, waterGrid, x, gvWater, sb) -
+              0.94) *
+            Math.SQRT1_2;
+          depth -= streak * 150 * reachHere;
 
           const r = (raw - ridgeAt[x]) / 16;
-          depth -= Math.exp(-r * r) * 60 * ridgeGrain[i];
+          depth -=
+            Math.exp(-r * r) *
+            60 *
+            sample(ridgeGrain, waterGrid, x, gvWater, rg);
 
           // Phase falls as depth rises, so the bands roll up towards the foam.
+          const shift =
+            sample(bandShift, waterGrid, x, gvWater, bs) * TAU * 1.5;
           depth -=
             BAND_DEPTH *
             smoothstep(10, 70, raw) *
-            Math.sin((raw / BAND_LENGTH) * TAU + bandPhase + bandShift[i]);
+            Math.sin((raw / BAND_LENGTH) * TAU + bandPhase + shift);
+
+          // Streaks may lighten open water to light aqua but never into foam,
+          // so nothing white floats in the middle of the water. Past the
+          // floor the lightening is squeezed, then stopped, so there is no
+          // flat plateau where it gives out.
+          const floor = Math.min(base, LIGHTEST);
+          if (depth < floor) {
+            depth = Math.max(floor - (floor - depth) * 0.25, floor - 8);
+          }
 
           if (depth > 0) depth *= thinNow[x];
         }
@@ -237,23 +404,9 @@ export function createWaveAnimation(
           }
         }
 
-        let r8 = red[k];
-        let g8 = green[k];
-        let b8 = blue[k];
-
-        if (glint[i] >= 0 && raw > 22) {
-          const g = Math.sin(glintPhase + glint[i] * TAU);
-          if (g > 0) {
-            const w = g * g * g;
-            r8 += (sparkle[0] - r8) * w;
-            g8 += (sparkle[1] - g8) * w;
-            b8 += (sparkle[2] - b8) * w;
-          }
-        }
-
-        out[o] = r8;
-        out[o + 1] = g8;
-        out[o + 2] = b8;
+        out[o] = red[k];
+        out[o + 1] = green[k];
+        out[o + 2] = blue[k];
         out[o + 3] = 255;
       }
     }

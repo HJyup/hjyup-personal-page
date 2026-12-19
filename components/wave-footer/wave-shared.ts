@@ -1,14 +1,12 @@
 /**
- * Pixel-art wave for the page footer. A short strip of open water sits at the
- * bottom of the frame, breaks into foam, and the foam dithers straight out
- * into the white page above.
+ * What the footer wave is made of, shared by everything that draws it: the
+ * colour ramps, the noise, and the shape of the waterline.
  *
- * Everything is a function of `depth` — how far a pixel sits below the
+ * Colour is a function of `depth` — how far a pixel sits below the
  * waterline, in CSS px — mapped onto a ramp of colour stops. Between two
- * stops a pixel picks one colour or the other against a Bayer threshold, which
- * is what gives the checkered pixel texture instead of a smooth gradient.
- * Noise nudges the depth before the lookup, so the foam edge goes ragged and
- * the open water picks up the long horizontal streaks of a swell.
+ * stops a pixel picks one colour or the other against a Bayer threshold,
+ * which is what gives the checkered pixel texture instead of a smooth
+ * gradient. The drawing itself lives in `animate-wave-footer.ts`.
  */
 
 export type Rgb = readonly [number, number, number];
@@ -22,8 +20,6 @@ export const hex = (value: string): Rgb => {
 type Palette = {
   /** Depth in CSS px below the waterline (negative is above it). */
   ramp: Stop[];
-  /** Glints scattered over the open water. */
-  sparkle: Rgb;
 };
 
 /**
@@ -47,7 +43,6 @@ const OCEAN: Palette = {
     [166, hex('#0f4c84')],
     [214, hex('#0c3767')],
   ],
-  sparkle: hex('#e6f8fc'),
 };
 
 /** The first, muted grey-teal take, after the reference screenshot. */
@@ -65,7 +60,6 @@ const TEAL: Palette = {
     [166, hex('#446979')],
     [214, hex('#3c5f6e')],
   ],
-  sparkle: hex('#e9f1f0'),
 };
 
 export const WAVE_PALETTES = { ocean: OCEAN, teal: TEAL };
@@ -130,90 +124,5 @@ export function waterline(u: number): number {
   return shelf - swell + ripple;
 }
 
-function shade(ramp: Stop[], depth: number, threshold: number): Rgb {
-  if (depth <= ramp[0][0]) return ramp[0][1];
-  for (let i = 0; i < ramp.length - 1; i++) {
-    const [d0, c0] = ramp[i];
-    const [d1, c1] = ramp[i + 1];
-    if (depth < d1) return (depth - d0) / (d1 - d0) > threshold ? c1 : c0;
-  }
-  return ramp[ramp.length - 1][1];
-}
-
 /** Narrower screens show a crop of a scene at least this wide. */
 export const MIN_SCENE = 1000;
-
-/**
- * Renders a `columns × rows` grid where each cell stands for `cell` CSS px of
- * a `width × height` frame. Returns RGBA bytes ready for `ImageData`.
- */
-export function renderWaveFooter(
-  width: number,
-  height: number,
-  cell: number,
-  palette: WavePalette = 'ocean',
-): { columns: number; rows: number; pixels: Uint8ClampedArray<ArrayBuffer> } {
-  const { ramp, sparkle } = WAVE_PALETTES[palette];
-  const columns = Math.max(1, Math.ceil(width / cell));
-  const rows = Math.max(1, Math.ceil(height / cell));
-  const pixels = new Uint8ClampedArray(columns * rows * 4);
-
-  // On a phone the swell would shrink to a bump, so lay the waterline out
-  // across a wider scene and show a crop around the swell instead.
-  const scene = Math.max(width, MIN_SCENE);
-  const offset = (scene - width) * 0.35;
-
-  const edge = new Float32Array(columns);
-  for (let x = 0; x < columns; x++) {
-    const px = x * cell;
-    const drift = (fbm(px * 0.003, 0.5, 11) - 0.5) * 18;
-    edge[x] = waterline((px + offset) / scene) * height + drift;
-  }
-
-  for (let y = 0; y < rows; y++) {
-    const py = y * cell;
-    for (let x = 0; x < columns; x++) {
-      const px = x * cell;
-      const raw = py - edge[x];
-      const i = (y * columns + x) * 4;
-      let color: Rgb = ramp[0][1];
-
-      if (raw > -60) {
-        let depth = raw;
-
-        // Ragged foam: the line frays rather than running clean.
-        depth += (fbm(px * 0.02, py * 0.03, 23) - 0.5) * 26;
-
-        if (raw > 0) {
-          // Long horizontal streaks that brighten or darken the open water.
-          const reach = smoothstep(0, 110, raw);
-          const streak = fbm(px * 0.0045, py * 0.06, 37);
-          depth -= (streak - 0.47) * 150 * reach;
-
-          // A second, fainter line of broken water further out.
-          const ridgeAt = 72 + (fbm(px * 0.004, 4.2, 53) - 0.5) * 50;
-          const ridge = Math.exp(-(((raw - ridgeAt) / 16) ** 2));
-          depth -= ridge * 60 * fbm(px * 0.012, py * 0.04, 61);
-        }
-
-        const threshold =
-          BAYER[(y & 3) * 4 + (x & 3)] * 0.75 + hash(x, y, 71) * 0.25;
-        color = shade(ramp, depth, threshold);
-
-        if (raw > 22) {
-          // Glints on the water, some stretched into short dashes.
-          const speck = hash(x, y, 89);
-          const dash = hash(Math.floor(x / 3), y, 101);
-          if (speck < 0.009 || dash < 0.002) color = sparkle;
-        }
-      }
-
-      pixels[i] = color[0];
-      pixels[i + 1] = color[1];
-      pixels[i + 2] = color[2];
-      pixels[i + 3] = 255;
-    }
-  }
-
-  return { columns, rows, pixels };
-}
