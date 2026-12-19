@@ -45,12 +45,20 @@ const vt323 = VT323({
 
 export const metadata: Metadata = {
   title: 'Danyil Butov',
-  description: 'Personal webpage of Danyil Butov',
+  description:
+    'Software engineer building web applications people genuinely enjoy using, and lately going deeper into distributed systems and infrastructure.',
 };
 
-/** The page is always white, so the browser's bar is too. */
+/**
+ * The browser's bar matches the page in either theme, and `colorScheme`
+ * lets built-in parts like scrollbars follow the system theme too.
+ */
 export const viewport: Viewport = {
-  themeColor: '#ffffff',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0f0f0f' },
+  ],
+  colorScheme: 'light dark',
 };
 
 export default function RootLayout({

@@ -62,7 +62,29 @@ const TEAL: Palette = {
   ],
 };
 
-export const WAVE_PALETTES = { ocean: OCEAN, teal: TEAL };
+/**
+ * The ocean by night, for dark mode. The empty sky is the dark page itself
+ * (those stops are drawn see-through), so the foam crest is the brightest
+ * thing in the scene, like moonlight catching breaking water, and the sea
+ * darkens below it to a navy that still sits a shade above the page.
+ */
+const NIGHT: Palette = {
+  ramp: [
+    [-40, hex('#0f0f0f')],
+    [-26, hex('#0f0f0f')],
+    [-12, hex('#142333')],
+    [2, hex('#5b91ae')],
+    [16, hex('#82b8d1')],
+    [34, hex('#4b8db0')],
+    [58, hex('#306f98')],
+    [88, hex('#225b85')],
+    [124, hex('#19476d')],
+    [166, hex('#133857')],
+    [214, hex('#0e2b46')],
+  ],
+};
+
+export const WAVE_PALETTES = { ocean: OCEAN, teal: TEAL, night: NIGHT };
 export type WavePalette = keyof typeof WAVE_PALETTES;
 
 /** 4×4 ordered-dither thresholds, centred in (0, 1). */

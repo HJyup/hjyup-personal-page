@@ -62,9 +62,25 @@ const LAGOON = [
 ].map(hex);
 
 /** The teal palette has no lagoon twin, so it breathes in shape only. */
+/** The night sea's thin-water colours: the same moonlit ramp, a touch tealer. */
+const NIGHT_LAGOON = [
+  '#0f0f0f',
+  '#0f0f0f',
+  '#14262f',
+  '#5f9eae',
+  '#86c4cf',
+  '#4f98ad',
+  '#327b97',
+  '#246583',
+  '#1a4f6a',
+  '#143e55',
+  '#0f3044',
+].map(hex);
+
 const DRIFT: Record<WavePalette, readonly Rgb[]> = {
   ocean: LAGOON,
   teal: WAVE_PALETTES.teal.ramp.map(([, color]) => color),
+  night: NIGHT_LAGOON,
 };
 
 /** Peak of `sin θ + 0.22 sin 2θ`, at θ ≈ 70°. */
@@ -89,7 +105,7 @@ const BAND_LENGTH = 44;
 const BAND_DEPTH = 12;
 /** How much lighter the water reads when the wave is all the way out. */
 const THIN_OUT = 0.16;
-/** The first two ramp stops are plain white in every palette. */
+/** The first two ramp stops are the empty sky in every palette, drawn see-through. */
 const LAST_WHITE = 1;
 /** Above this many px over the waterline, every frame is plain white. */
 const WHITE_ABOVE = 60;
