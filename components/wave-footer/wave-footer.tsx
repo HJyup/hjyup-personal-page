@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { animate } from 'motion/react';
 
 import {
   createWaveAnimation,
@@ -13,6 +14,22 @@ import { type WavePalette } from '@/components/wave-footer/wave-shared';
 const CELL = 3;
 
 /**
+ * The fade-in once the first frame is drawn. Until then the canvas stays
+ * invisible, so the wave arrives softly instead of popping in. A little
+ * longer than the page's other entrances, as it is a large backdrop that
+ * shows up once per load rather than a piece of UI.
+ */
+const REVEAL = { duration: 0.6, ease: [0.23, 1, 0.32, 1] } as const;
+/** How far below its place the wave starts its fade, in px. */
+const RISE = 12;
+/**
+ * The signature's colour once the water is under it: one of the wave's own
+ * aquas, so it reads as part of the sea. Before that it sits on a white
+ * footer, so it starts black and shifts to this in step with the wave's fade.
+ */
+const SIGNATURE_COLOR = '#66cbe2';
+
+/**
  * Page footer with the pixel wave as its backdrop. The top edge of the wave
  * is pure white, so the footer runs straight on from a white page above it.
  * The canvas holds one pixel per cell and is scaled up with
@@ -22,7 +39,8 @@ const CELL = 3;
  * The wave breathes in a slow loop (see `animate-wave-footer.ts`). It only
  * runs while the footer is on screen, and anyone who asks their system for
  * reduced motion gets one still frame of it instead, as does
- * `animated={false}`.
+ * `animated={false}`. Either way it fades in once its first frame is ready,
+ * rising slightly unless reduced motion is on.
  *
  * `palette` picks the colours: `ocean` (bright blues, the default) or `teal`
  * (the first, muted take).
@@ -36,10 +54,12 @@ export function WaveFooter({
 }) {
   const footerRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const signatureRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const footer = footerRef.current;
     const canvas = canvasRef.current;
+    const signature = signatureRef.current;
     const context = canvas?.getContext('2d');
     if (!footer || !canvas || !context) return;
 
@@ -49,6 +69,8 @@ export function WaveFooter({
     let onScreen = false;
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let reveal: ReturnType<typeof animate> | undefined;
+    let tint: ReturnType<typeof animate> | undefined;
 
     const fit = (columns: number, rows: number) => {
       canvas.width = columns;
@@ -71,6 +93,25 @@ export function WaveFooter({
       if (!frame && paint && onScreen) frame = requestAnimationFrame(tick);
     };
 
+    // Runs once, after the first frame is on the canvas. Transform strings
+    // rather than `y` keep it on the compositor, so it stays smooth while
+    // the rest of the page is still loading. The signature changes colour on
+    // the same timing, so it turns blue exactly as the water fills in under it.
+    const show = () => {
+      if (reveal) return;
+      const rise = reducedMotion.matches ? 0 : RISE;
+      reveal = animate(
+        canvas,
+        {
+          opacity: [0, 1],
+          transform: [`translateY(${rise}px)`, 'translateY(0px)'],
+        },
+        REVEAL,
+      );
+      if (signature)
+        tint = animate(signature, { color: SIGNATURE_COLOR }, REVEAL);
+    };
+
     const setup = () => {
       const { width, height } = footer.getBoundingClientRect();
       const still = !animated || reducedMotion.matches;
@@ -87,6 +128,7 @@ export function WaveFooter({
       if (still) {
         wave.paint(WAVE_STILL_AT, image.data);
         context.putImageData(image, 0, 0);
+        show();
         return;
       }
 
@@ -95,6 +137,7 @@ export function WaveFooter({
         context.putImageData(image, 0, 0);
       };
       paint(performance.now());
+      show();
       start();
     };
 
@@ -117,6 +160,8 @@ export function WaveFooter({
 
     return () => {
       stop();
+      reveal?.stop();
+      tint?.stop();
       clearTimeout(timer);
       resize.disconnect();
       visibility.disconnect();
@@ -132,9 +177,15 @@ export function WaveFooter({
       <canvas
         ref={canvasRef}
         aria-hidden
-        className="pointer-events-none absolute left-0 top-0"
+        className="pointer-events-none absolute left-0 top-0 opacity-0"
         style={{ imageRendering: 'pixelated' }}
       />
+      <p
+        ref={signatureRef}
+        className="absolute bottom-5 left-1/2 -translate-x-1/2 select-none whitespace-nowrap text-xs text-black"
+      >
+        With love, Dan
+      </p>
     </footer>
   );
 }
