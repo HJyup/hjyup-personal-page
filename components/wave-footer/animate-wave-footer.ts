@@ -89,6 +89,8 @@ const BAND_LENGTH = 44;
 const BAND_DEPTH = 12;
 /** How much lighter the water reads when the wave is all the way out. */
 const THIN_OUT = 0.16;
+/** The first two ramp stops are plain white in every palette. */
+const LAST_WHITE = 1;
 /** Above this many px over the waterline, every frame is plain white. */
 const WHITE_ABOVE = 60;
 /**
@@ -335,7 +337,7 @@ export function createWaveAnimation(
           out[o] = 255;
           out[o + 1] = 255;
           out[o + 2] = 255;
-          out[o + 3] = 255;
+          out[o + 3] = 0;
           continue;
         }
 
@@ -407,7 +409,8 @@ export function createWaveAnimation(
         out[o] = red[k];
         out[o + 1] = green[k];
         out[o + 2] = blue[k];
-        out[o + 3] = 255;
+        // White is left clear, so whatever is behind the sky shows through.
+        out[o + 3] = k <= LAST_WHITE ? 0 : 255;
       }
     }
   };

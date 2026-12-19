@@ -9,6 +9,7 @@ import {
   WAVE_STILL_AT,
 } from '@/components/wave-footer/animate-wave-footer';
 import { type WavePalette } from '@/components/wave-footer/wave-shared';
+import { cn } from '@/lib/utils';
 
 /** CSS px per wave pixel. */
 const CELL = 3;
@@ -30,8 +31,10 @@ const RISE = 12;
 const SIGNATURE_COLOR = '#66cbe2';
 
 /**
- * Page footer with the pixel wave as its backdrop. The top edge of the wave
- * is pure white, so the footer runs straight on from a white page above it.
+ * Page footer with the pixel wave as its backdrop. The sky above the water
+ * is see-through, with a white fade behind it, so the footer runs straight on
+ * from the page above it, and anything that scrolls behind it fades away
+ * before it reaches the water.
  * The canvas holds one pixel per cell and is scaled up with
  * `image-rendering: pixelated`, so the squares stay crisp at any device pixel
  * ratio.
@@ -48,9 +51,12 @@ const SIGNATURE_COLOR = '#66cbe2';
 export function WaveFooter({
   palette = 'ocean',
   animated = true,
+  className,
 }: {
   palette?: WavePalette;
   animated?: boolean;
+  /** Merged over the defaults, e.g. to make the footer sticky. */
+  className?: string;
 }) {
   const footerRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -172,20 +178,26 @@ export function WaveFooter({
   return (
     <footer
       ref={footerRef}
-      className="relative h-[clamp(240px,38vh,380px)] w-full overflow-hidden bg-white"
+      className={cn(
+        'relative h-[clamp(240px,38vh,380px)] w-full overflow-hidden',
+        className,
+      )}
     >
+      {/* Behind the wave: clear at the top edge, fully white by
+          `--wave-peek` (the bottom of the screen while the footer peeks
+          in), or by 30% if no peek is set. Anything scrolling behind the
+          footer fades out over the visible strip instead of running into
+          the foam. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-white to-[length:var(--wave-peek,30%)]"
+      />
       <canvas
         ref={canvasRef}
         aria-hidden
         className="pointer-events-none absolute left-0 top-0 opacity-0"
         style={{ imageRendering: 'pixelated' }}
       />
-      <p
-        ref={signatureRef}
-        className="absolute bottom-5 left-1/2 -translate-x-1/2 select-none whitespace-nowrap text-xs text-black"
-      >
-        With love, Dan
-      </p>
     </footer>
   );
 }
