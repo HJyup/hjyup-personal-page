@@ -11,10 +11,10 @@
  * the open water picks up the long horizontal streaks of a swell.
  */
 
-type Rgb = readonly [number, number, number];
-type Stop = readonly [depth: number, color: Rgb];
+export type Rgb = readonly [number, number, number];
+export type Stop = readonly [depth: number, color: Rgb];
 
-const hex = (value: string): Rgb => {
+export const hex = (value: string): Rgb => {
   const n = parseInt(value.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
@@ -72,11 +72,11 @@ export const WAVE_PALETTES = { ocean: OCEAN, teal: TEAL };
 export type WavePalette = keyof typeof WAVE_PALETTES;
 
 /** 4×4 ordered-dither thresholds, centred in (0, 1). */
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
+export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
   n => (n + 0.5) / 16,
 );
 
-function hash(x: number, y: number, seed: number): number {
+export function hash(x: number, y: number, seed: number): number {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + seed;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   h ^= h >>> 16;
@@ -98,7 +98,7 @@ function valueNoise(x: number, y: number, seed: number): number {
 }
 
 /** Fractal noise in [0, 1). */
-function fbm(x: number, y: number, seed: number, octaves = 4): number {
+export function fbm(x: number, y: number, seed: number, octaves = 4): number {
   let sum = 0;
   let amp = 0.5;
   let norm = 0;
@@ -112,7 +112,7 @@ function fbm(x: number, y: number, seed: number, octaves = 4): number {
   return sum / norm;
 }
 
-const smoothstep = (a: number, b: number, t: number) => {
+export const smoothstep = (a: number, b: number, t: number) => {
   const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
   return x * x * (3 - 2 * x);
 };
@@ -123,7 +123,7 @@ const smoothstep = (a: number, b: number, t: number) => {
  * The swell tops out about a third of the way down, which leaves the top of
  * the footer pure white so it meets the page without a seam.
  */
-function waterline(u: number): number {
+export function waterline(u: number): number {
   const shelf = 0.5 + 0.16 * smoothstep(0.35, 0.85, u);
   const swell = 0.18 * Math.exp(-(((u - 0.38) / 0.23) ** 2));
   const ripple = 0.02 * Math.sin(u * 17 + 1.3) + 0.01 * Math.sin(u * 41);
@@ -141,7 +141,7 @@ function shade(ramp: Stop[], depth: number, threshold: number): Rgb {
 }
 
 /** Narrower screens show a crop of a scene at least this wide. */
-const MIN_SCENE = 1000;
+export const MIN_SCENE = 1000;
 
 /**
  * Renders a `columns × rows` grid where each cell stands for `cell` CSS px of
