@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
+import Image from 'next/image';
 
 /** A soft ease-out, so the pixel and the title glide to a stop. */
 const EASE_OUT = [0.25, 1, 0.5, 1] as const;
@@ -23,11 +25,23 @@ const PUSH = 9;
 export function ProjectCard({
   name,
   description,
+  video,
+  image,
 }: {
   name: string;
   description: string;
+  video?: string;
+  image?: string;
 }) {
   const reduce = useReducedMotion();
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = true;
+    el.play().catch(() => {});
+  }, [video]);
 
   // The pixel fades either way; with reduced motion it just doesn't slide,
   // and the title steps over to make room instead of gliding.
@@ -66,11 +80,34 @@ export function ProjectCard({
           </span>
         </motion.span>
       </h2>
-      {/* Placeholder until there is a screenshot or video. */}
-      <div
-        aria-hidden
-        className="mt-2 aspect-[3/2] w-full bg-neutral-100 dark:bg-neutral-900"
-      />
+      {/* 16:9 frame so demo videos and web screenshots fit cleanly without
+          letterboxing or awkward crops. */}
+      <div className="relative mt-2 aspect-video w-full overflow-hidden bg-neutral-100 dark:bg-neutral-900">
+        {video ? (
+          <video
+            ref={videoRef}
+            src={video}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            disableRemotePlayback
+            aria-hidden="true"
+            tabIndex={-1}
+            className="pointer-events-none h-full w-full object-cover"
+          />
+        ) : image ? (
+          <Image
+            src={image}
+            alt={name}
+            fill
+            sizes="(min-width: 768px) 33vw, 100vw"
+            className="object-cover"
+          />
+        ) : null}
+      </div>
     </motion.article>
   );
 }

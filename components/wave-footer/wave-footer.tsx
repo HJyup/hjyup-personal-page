@@ -23,12 +23,6 @@ const CELL = 3;
 const REVEAL = { duration: 0.6, ease: [0.23, 1, 0.32, 1] } as const;
 /** How far below its place the wave starts its fade, in px. */
 const RISE = 12;
-/**
- * The signature's colour once the water is under it: one of the wave's own
- * aquas, so it reads as part of the sea. Before that it sits on a white
- * footer, so it starts black and shifts to this in step with the wave's fade.
- */
-const SIGNATURE_COLOR = '#66cbe2';
 /** Which palette each one becomes in dark mode. Teal has no night version. */
 const AT_NIGHT: Record<WavePalette, WavePalette> = {
   ocean: 'night',
@@ -78,13 +72,11 @@ export function WaveFooter({
   const footerRef = useRef<HTMLElement>(null);
   const seaRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const signatureRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const footer = footerRef.current;
     const sea = seaRef.current;
     const canvas = canvasRef.current;
-    const signature = signatureRef.current;
     const context = canvas?.getContext('2d');
     if (!footer || !sea || !canvas || !context) return;
 
@@ -96,7 +88,6 @@ export function WaveFooter({
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let reveal: ReturnType<typeof animate> | undefined;
-    let tint: ReturnType<typeof animate> | undefined;
 
     const fit = (columns: number, rows: number) => {
       canvas.width = columns;
@@ -121,8 +112,7 @@ export function WaveFooter({
 
     // Runs once, after the first frame is on the canvas. Transform strings
     // rather than `y` keep it on the compositor, so it stays smooth while
-    // the rest of the page is still loading. The signature changes colour on
-    // the same timing, so it turns blue exactly as the water fills in under it.
+    // the rest of the page is still loading.
     const show = () => {
       if (reveal) return;
       const rise = reducedMotion.matches ? 0 : RISE;
@@ -134,8 +124,6 @@ export function WaveFooter({
         },
         REVEAL,
       );
-      if (signature)
-        tint = animate(signature, { color: SIGNATURE_COLOR }, REVEAL);
     };
 
     const setup = () => {
@@ -210,7 +198,6 @@ export function WaveFooter({
     return () => {
       stop();
       reveal?.stop();
-      tint?.stop();
       clearTimeout(timer);
       resize.disconnect();
       visibility.disconnect();
