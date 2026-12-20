@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ProjectCard } from '@/components/project-card';
 import { WaveFooter } from '@/components/wave-footer/wave-footer';
 import { PHOTOS_LINK_ID } from '@/lib/photos';
-import { projectLinkId, PROJECTS } from '@/lib/projects';
+import { PROJECTS } from '@/lib/projects';
 import { cn } from '@/lib/utils';
 
 /** Profile links, top right, as icons. */
@@ -177,11 +177,9 @@ export function NewStoryPage() {
           >
             {PROJECTS.map(project => (
               <ProjectCard
-                key={project.slug}
+                key={project.name}
                 name={project.name}
                 description={project.description}
-                href={`/projects/${project.slug}`}
-                id={projectLinkId(project.slug)}
               />
             ))}
           </section>

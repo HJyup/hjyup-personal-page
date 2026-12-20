@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   animate,
   AnimatePresence,
@@ -18,7 +18,7 @@ import { type Photo } from '@/lib/photos';
 import { cn } from '@/lib/utils';
 
 /** Only slides this close to the current one load their photo. */
-const NEAR = 2;
+const NEAR = 4;
 
 /** How the row glides to a photo: a spring, so it keeps a throw's speed. */
 const SNAP = { type: 'spring', duration: 0.55, bounce: 0 } as const;
@@ -38,6 +38,47 @@ const MAX_SPEED = 2.5;
 const SETTLE = { type: 'spring', duration: 0.8, bounce: 0 } as const;
 
 /**
+ * A slide's width, in CSS: as wide as its photo's shape allows at the row's
+ * height (`--h`), but no wider than `--max`. Its height follows from its
+ * shape, so every photo shows whole, portrait or landscape.
+ */
+const slideWidth = (ratio: number) => `min(var(--h) * ${ratio}, var(--max))`;
+
+/**
+ * Where each slide's centre sits along the row, and the distance from each
+ * centre to the next, as CSS lengths. The row is positioned with these, so
+ * it is in place from the first paint, before any script has measured it.
+ */
+function rowGeometry(photos: Photo[]) {
+  const widths = photos.map(photo => slideWidth(photo.ratio));
+  const centres: string[] = [];
+  const steps: string[] = [];
+  let before = '0px';
+  widths.forEach((width, i) => {
+    centres.push(`(${before} + ${width} / 2)`);
+    before = `${before} + ${width} + var(--gap)`;
+    if (i < widths.length - 1)
+      steps.push(`(${width} / 2 + var(--gap) + ${widths[i + 1]} / 2)`);
+  });
+  return { centres, steps };
+}
+
+/** The point `p` (a fractional photo index) along centres measured in px. */
+function pointAt(centres: number[], p: number) {
+  if (centres.length < 2) return centres[0] ?? 0;
+  const i = Math.max(0, Math.min(centres.length - 2, Math.floor(p)));
+  return centres[i] + (p - i) * (centres[i + 1] - centres[i]);
+}
+
+/** The fractional photo index at `x` px along the row; `pointAt` reversed. */
+function indexAt(centres: number[], x: number) {
+  if (centres.length < 2) return 0;
+  let i = 0;
+  while (i < centres.length - 2 && x > centres[i + 1]) i++;
+  return i + (x - centres[i]) / (centres[i + 1] - centres[i]);
+}
+
+/**
  * A row of photos with the current one centred and its caption under it.
  * The neighbours dim the further they sit from the centre.
  *
@@ -48,8 +89,8 @@ const SETTLE = { type: 'spring', duration: 0.8, bounce: 0 } as const;
  * reporting each photo it passes through `onIndexChange`.
  *
  * The stage is a size container, so the slides are sized from the space it
- * has (`className` gives it its size): as wide as fits, 4:3, leaving room
- * under them for the caption.
+ * has (`className` gives it its size): as tall as fits, leaving room under
+ * them for the caption, each as wide as its photo's shape.
  */
 export function PhotoRow({
   photos,
@@ -71,7 +112,7 @@ export function PhotoRow({
     id: number;
     x: number;
     from: number;
-    step: number;
+    centres: number[];
     moved: boolean;
   } | null>(null);
   // Set by a drag so the click that ends it doesn't also pick a photo.
@@ -110,28 +151,33 @@ export function PhotoRow({
     return () => controls.stop();
   }, [index, position, reduce]);
 
-  // The row is centred on the current photo with CSS maths: `--w` and
-  // `--gap` are the slide width and gap, `cqw` the stage's width.
-  const transform = useTransform(
-    position,
-    p =>
-      `translateX(calc(50cqw - var(--w) / 2 - ${p} * (var(--w) + var(--gap))))`,
-  );
+  // The row is centred on the current photo with CSS maths, `cqw` being
+  // the stage's width. Between photos it moves along the step between them.
+  const geometry = useMemo(() => rowGeometry(photos), [photos]);
+  const transform = useTransform(position, p => {
+    const { centres, steps } = geometry;
+    if (!steps.length) return `translateX(calc(50cqw - ${centres[0]}))`;
+    const i = Math.max(0, Math.min(steps.length - 1, Math.floor(p)));
+    return `translateX(calc(50cqw - ${centres[i]} - ${p - i} * ${steps[i]}))`;
+  });
 
   const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     // One pointer at a time, so a second finger can't make the row jump.
     if (!event.isPrimary || drag.current) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    const [first, second] = [...(track.current?.children ?? [])];
-    if (!(first instanceof HTMLElement) || !(second instanceof HTMLElement))
-      return;
+    // Each slide's centre in px, so the drag can turn pixels into photos.
+    const centres = [...(track.current?.children ?? [])].map(slide =>
+      slide instanceof HTMLElement
+        ? slide.offsetLeft + slide.offsetWidth / 2
+        : 0,
+    );
+    if (centres.length < 2) return;
     dragged.current = false;
     drag.current = {
       id: event.pointerId,
       x: event.clientX,
       from: position.get(),
-      // One photo and its gap, in px: how far a drag goes per photo.
-      step: second.offsetLeft - first.offsetLeft,
+      centres,
       moved: false,
     };
   };
@@ -153,7 +199,8 @@ export function PhotoRow({
       if (!reduce) animate(lift, LIFTED, LIFT);
       return;
     }
-    const raw = current.from - dx / current.step;
+    const { centres } = current;
+    const raw = indexAt(centres, pointAt(centres, current.from) - dx);
     // Past either end it gets heavier instead of stopping dead.
     const next =
       raw < 0 ? raw * RESIST : raw > last ? last + (raw - last) * RESIST : raw;
@@ -203,13 +250,13 @@ export function PhotoRow({
         className,
       )}
     >
-      <div className="flex h-full flex-col justify-center [--gap:12px] [--w:min(86cqw,calc((100cqh-40px)*4/3))] md:[--gap:40px] md:[--w:min(62cqw,calc((100cqh-40px)*4/3))]">
+      <div className="flex h-full flex-col justify-center [--gap:12px] [--h:calc(100cqh-40px)] [--max:86cqw] md:[--gap:40px] md:[--max:62cqw]">
         {/* Lifts (scales down a touch) while the row is held. */}
         <motion.div style={{ transform: lifted }} className="shrink-0">
           <motion.div
             ref={track}
             style={{ transform }}
-            className="flex gap-[var(--gap)]"
+            className="flex items-center gap-[var(--gap)]"
           >
             {photos.map((photo, i) => (
               <Slide
@@ -278,18 +325,26 @@ function Slide({
     <motion.div
       aria-hidden={!active}
       onClick={active ? undefined : onSelect}
-      style={{ opacity }}
+      style={{
+        opacity,
+        width: slideWidth(photo.ratio),
+        aspectRatio: photo.ratio,
+      }}
       className={cn(
-        'relative aspect-[4/3] w-[var(--w)] shrink-0 overflow-hidden bg-white/5',
+        'relative shrink-0 overflow-hidden bg-white/5',
         !active && 'cursor-pointer',
       )}
     >
       {near && (
         <Image
           src={photo.src}
-          alt={`Placeholder photo, ${photo.caption}`}
+          alt={photo.alt}
           fill
-          sizes="(min-width: 768px) 62vw, 86vw"
+          sizes={
+            photo.ratio < 1
+              ? '(min-width: 768px) 35vw, 86vw'
+              : '(min-width: 768px) 62vw, 86vw'
+          }
           className="object-cover"
           draggable={false}
         />

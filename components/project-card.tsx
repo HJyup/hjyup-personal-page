@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
 import Image from 'next/image';
-import Link from 'next/link';
 
 /** A soft ease-out, so the pixel and the title glide to a stop. */
 const EASE_OUT = [0.25, 1, 0.5, 1] as const;
@@ -26,17 +25,11 @@ const PUSH = 9;
 export function ProjectCard({
   name,
   description,
-  href,
-  id,
   video,
   image,
 }: {
   name: string;
   description: string;
-  /** Where the card leads: the project's post. */
-  href: string;
-  /** So focus can come back to the card when the post closes. */
-  id: string;
   video?: string;
   image?: string;
 }) {
@@ -70,58 +63,51 @@ export function ProjectCard({
 
   return (
     <motion.article initial="rest" animate="rest" whileHover="hover">
-      <Link
-        id={id}
-        href={href}
-        scroll={false}
-        className="block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-4 focus-visible:ring-offset-page"
-      >
-        <h2 className="relative text-sm text-neutral-900 dark:text-neutral-100">
-          {/* Starts where the title starts (its `ml-0.5`), as tall as the
+      <h2 className="relative text-sm text-neutral-900 dark:text-neutral-100">
+        {/* Starts where the title starts (its `ml-0.5`), as tall as the
             capitals and level with them: at 14px on a 20px line, PP Mori's
             capitals run from 4px to about 14px. */}
-          <motion.span
-            aria-hidden
-            variants={marker}
-            className="absolute left-0.5 top-1 h-2.5 w-[3px]"
-            style={{ backgroundColor: MARKER }}
-          />
-          <motion.span variants={title} className="ml-0.5 inline-block">
-            {name}{' '}
-            <span className="ml-1 text-neutral-500 dark:text-neutral-400">
-              {description}
-            </span>
-          </motion.span>
-        </h2>
-        {/* 16:9 frame so demo videos and web screenshots fit cleanly without
+        <motion.span
+          aria-hidden
+          variants={marker}
+          className="absolute left-0.5 top-1 h-2.5 w-[3px]"
+          style={{ backgroundColor: MARKER }}
+        />
+        <motion.span variants={title} className="ml-0.5 inline-block">
+          {name}{' '}
+          <span className="ml-1 text-neutral-500 dark:text-neutral-400">
+            {description}
+          </span>
+        </motion.span>
+      </h2>
+      {/* 16:9 frame so demo videos and web screenshots fit cleanly without
           letterboxing or awkward crops. */}
-        <div className="relative mt-2 aspect-video w-full overflow-hidden bg-neutral-100 dark:bg-neutral-900">
-          {video ? (
-            <video
-              ref={videoRef}
-              src={video}
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="auto"
-              disablePictureInPicture
-              disableRemotePlayback
-              aria-hidden="true"
-              tabIndex={-1}
-              className="pointer-events-none h-full w-full object-cover"
-            />
-          ) : image ? (
-            <Image
-              src={image}
-              alt={name}
-              fill
-              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover"
-            />
-          ) : null}
-        </div>
-      </Link>
+      <div className="relative mt-2 aspect-video w-full overflow-hidden bg-neutral-100 dark:bg-neutral-900">
+        {video ? (
+          <video
+            ref={videoRef}
+            src={video}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            disableRemotePlayback
+            aria-hidden="true"
+            tabIndex={-1}
+            className="pointer-events-none h-full w-full object-cover"
+          />
+        ) : image ? (
+          <Image
+            src={image}
+            alt={name}
+            fill
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover"
+          />
+        ) : null}
+      </div>
     </motion.article>
   );
 }

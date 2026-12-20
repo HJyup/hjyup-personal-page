@@ -1,17 +1,87 @@
-/** A photo in a sheet's photo row: its file and the line shown under it. */
-export type Photo = { src: string; caption: string };
+/**
+ * A photo in a sheet's photo row: its file, its shape (width / height, so
+ * the row can give it its own width), the line shown under it, and what it
+ * shows, for screen readers.
+ */
+export type Photo = {
+  src: string;
+  ratio: number;
+  caption: string;
+  alt: string;
+};
 
-/** A placeholder photo from Lorem Picsum, until the real ones are in. */
-export const picsum = (id: number) =>
-  `https://picsum.photos/id/${id}/1600/1200`;
+const EDINBURGH = 'Edinburgh, United Kingdom';
+const LONDON = 'London, United Kingdom';
 
-/** The photo library at `/photos`. Placeholders for now. */
+/** The photo library at `/photos`, from `public/photos`. */
 export const PHOTOS: Photo[] = [
-  10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 1015, 1016, 1018, 1036, 1039, 1043,
-].map((id, i) => ({
-  src: picsum(id),
-  caption: `Location ${String(i + 1).padStart(2, '0')}`,
-}));
+  {
+    src: '/photos/edinburgh-castle.webp',
+    ratio: 3213 / 5712,
+    caption: EDINBURGH,
+    alt: 'Edinburgh Castle',
+  },
+  {
+    src: '/photos/paris-buildings.webp',
+    ratio: 2268 / 4032,
+    caption: 'Paris, France',
+    alt: 'Buildings in Paris',
+  },
+  {
+    src: '/photos/scotland-village.webp',
+    ratio: 5712 / 3213,
+    caption: 'Scotland, United Kingdom',
+    alt: 'A village in Scotland',
+  },
+  {
+    src: '/photos/london-st-pauls.webp',
+    ratio: 3024 / 4032,
+    caption: LONDON,
+    alt: "St Paul's Cathedral at dusk",
+  },
+  {
+    src: '/photos/malta-tower.webp',
+    ratio: 5712 / 4284,
+    caption: 'Malta',
+    alt: 'A stone watchtower on the sandstone coast of Malta',
+  },
+  {
+    src: '/photos/edinburgh-dean-village.webp',
+    ratio: 2268 / 4032,
+    caption: EDINBURGH,
+    alt: 'Dean Village',
+  },
+  {
+    src: '/photos/tenerife-waves.webp',
+    ratio: 2268 / 4032,
+    caption: 'Tenerife, Spain',
+    alt: 'Waves in Tenerife',
+  },
+  {
+    src: '/photos/london-skyline.webp',
+    ratio: 4284 / 5712,
+    caption: LONDON,
+    alt: 'The London skyline',
+  },
+  {
+    src: '/photos/malta-dogs.webp',
+    ratio: 3024 / 4032,
+    caption: 'Malta',
+    alt: 'Dogs in Malta',
+  },
+  {
+    src: '/photos/edinburgh-view.webp',
+    ratio: 2268 / 4032,
+    caption: EDINBURGH,
+    alt: 'A view over Edinburgh',
+  },
+  {
+    src: '/photos/edinburgh-restaurant.webp',
+    ratio: 2268 / 4032,
+    caption: EDINBURGH,
+    alt: 'A restaurant in Edinburgh',
+  },
+];
 
 /**
  * The id of the "photography" link on the home page, which opens the photo

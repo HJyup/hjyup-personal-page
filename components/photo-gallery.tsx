@@ -53,7 +53,7 @@ function Library({ onClose }: { onClose: () => void }) {
     <Sheet label="Photo library" backdrop={PHOTOS[index].src} onClose={onClose}>
       <SheetHeader title="Photo library">
         <p className="mt-3 text-neutral-300">
-          Photos from my travels and the days in between.
+          Places I&apos;ve been and moments worth keeping.
         </p>
       </SheetHeader>
 
