@@ -8,7 +8,10 @@ import {
   WAVE_LOOP_MS,
   WAVE_STILL_AT,
 } from '@/components/wave-footer/animate-wave-footer';
-import { type WavePalette } from '@/components/wave-footer/wave-shared';
+import {
+  WAVE_PALETTES,
+  type WavePalette,
+} from '@/components/wave-footer/wave-shared';
 import { cn } from '@/lib/utils';
 
 /** CSS px per wave pixel. */
@@ -44,13 +47,11 @@ const AT_NIGHT: Record<WavePalette, WavePalette> = {
  * `animated={false}`. Either way it fades in once its first frame is ready,
  * rising slightly unless reduced motion is on.
  *
- * The wave is drawn on a layer behind the page (the page colour stops at
- * `<main>`), with a band of sky in the page colour above it. It scrolls with the footer
- * like anything else, but once the page is scrolled all the way down it is
- * pinned to the bottom of the screen, where it already is, so nothing moves.
- * The macOS and iOS overscroll bounce then lifts the page off the water
- * instead of dragging the water up with it: the gap opens above the wave,
- * over the sky, and the page keeps its size.
+ * The wave scrolls with the page like anything else. Once the page is
+ * scrolled past halfway, the root background turns the wave's deepest blue,
+ * so the macOS and iOS overscroll bounce at the bottom shows more sea below
+ * the wave instead of a white gap. Back above halfway it returns to the page
+ * colour, so a bounce at the top still shows the page.
  *
  * In dark mode (the system setting) the wave switches to its night palette,
  * a moonlit sea on the near-black page, and repaints if the setting changes
@@ -70,15 +71,13 @@ export function WaveFooter({
   className?: string;
 }) {
   const footerRef = useRef<HTMLElement>(null);
-  const seaRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const footer = footerRef.current;
-    const sea = seaRef.current;
     const canvas = canvasRef.current;
     const context = canvas?.getContext('2d');
-    if (!footer || !sea || !canvas || !context) return;
+    if (!footer || !canvas || !context) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -88,6 +87,25 @@ export function WaveFooter({
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let reveal: ReturnType<typeof animate> | undefined;
+
+    const root = document.documentElement;
+
+    // The wave's deepest colour, the last stop of the ramp in use.
+    const deepest = () => {
+      const colors = darkScheme.matches ? AT_NIGHT[palette] : palette;
+      const [r, g, b] = WAVE_PALETTES[colors].ramp.at(-1)![1];
+      return `rgb(${r} ${g} ${b})`;
+    };
+
+    // Past halfway down, the root (what a bounce shows) turns sea blue.
+    let deep = false;
+    const tide = (force = false) => {
+      const end = root.scrollHeight - window.innerHeight;
+      const next = end > 0 && window.scrollY > end / 2;
+      if (next === deep && !force) return;
+      deep = next;
+      root.style.backgroundColor = deep ? deepest() : '';
+    };
 
     const fit = (columns: number, rows: number) => {
       canvas.width = columns;
@@ -131,6 +149,7 @@ export function WaveFooter({
       const still = !animated || reducedMotion.matches;
       const colors = darkScheme.matches ? AT_NIGHT[palette] : palette;
       const key = `${Math.round(width)}x${Math.round(height)}:${still}:${colors}`;
+      tide(true);
       if (key === painted || width === 0 || height === 0) return;
       painted = key;
       stop();
@@ -168,31 +187,13 @@ export function WaveFooter({
       onScreen = entry.isIntersecting;
       if (onScreen) start();
       else stop();
-      pin();
     });
     visibility.observe(footer);
 
     reducedMotion.addEventListener('change', setup);
     darkScheme.addEventListener('change', setup);
 
-    const root = document.documentElement;
-
-    // Pinned only while scrolled to the very end, where the footer's bottom
-    // is the screen's bottom, so switching to `fixed` does not move it.
-    let pinned = false;
-    const pin = () => {
-      const end = root.scrollHeight - window.innerHeight;
-      const next = onScreen && window.scrollY >= end - 1;
-      if (next === pinned) return;
-      pinned = next;
-      sea.style.position = pinned ? 'fixed' : '';
-    };
-
-    // Scroll only matters while the footer is in view, or to unpin it.
-    const onScroll = () => {
-      if (!onScreen && !pinned) return;
-      pin();
-    };
+    const onScroll = () => tide();
     window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
@@ -204,7 +205,7 @@ export function WaveFooter({
       reducedMotion.removeEventListener('change', setup);
       darkScheme.removeEventListener('change', setup);
       window.removeEventListener('scroll', onScroll);
-      sea.style.position = '';
+      root.style.backgroundColor = '';
     };
   }, [palette, animated]);
 
@@ -213,14 +214,13 @@ export function WaveFooter({
       ref={footerRef}
       className={cn('relative h-[clamp(240px,38vh,380px)] w-full', className)}
     >
-      {/* The wave's layer: behind the page (`-z-10`), as tall as the footer
-          plus 240px of sky in the page colour above it, which hides behind <main> until a
-          bounce lifts the page and shows it. Its overflow is clipped so the
-          canvas rising in on load never lengthens the page. */}
+      {/* The wave's layer. The page colour behind the see-through sky keeps
+          it white (or near-black) even when the root has turned blue. Its
+          overflow is clipped so the canvas rising in on load never lengthens
+          the page. */}
       <div
-        ref={seaRef}
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[calc(clamp(240px,38vh,380px)_+_240px)] overflow-hidden bg-page"
+        className="pointer-events-none absolute inset-0 overflow-hidden bg-page"
       >
         <canvas
           ref={canvasRef}

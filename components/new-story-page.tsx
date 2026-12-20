@@ -144,8 +144,8 @@ export function NewStoryPage() {
               . Previously interned at{' '}
               <LogoLink href="https://wise.com" logo="/logo/wise.png">
                 Wise
-              </LogoLink>{' '}
-              on the Platform team, and{' '}
+              </LogoLink>
+              , making developers&apos; lives easier, and{' '}
               <LogoLink
                 href="https://solidgate.com"
                 logo="/logo/solidgate.png"
@@ -153,7 +153,7 @@ export function NewStoryPage() {
               >
                 Solidgate
               </LogoLink>{' '}
-              on pricing configuration systems.
+              on the Finance Engineering team.
             </p>
             <p>Outside of work, I enjoy tennis, piano, and travelling.</p>
           </section>
