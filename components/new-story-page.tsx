@@ -1,25 +1,13 @@
 import { type ReactNode } from 'react';
 import { IconBrandGithub, IconBrandLinkedin } from '@tabler/icons-react';
 import Image from 'next/image';
+import Link from 'next/link';
 
 import { ProjectCard } from '@/components/project-card';
 import { WaveFooter } from '@/components/wave-footer/wave-footer';
+import { PHOTOS_LINK_ID } from '@/lib/photos';
+import { projectLinkId, PROJECTS } from '@/lib/projects';
 import { cn } from '@/lib/utils';
-
-/** The projects shown. Images are placeholders for now. */
-const PROJECTS = [
-  {
-    name: 'Patchdock',
-    description: 'Agent pipelines with environment control',
-  },
-  { name: 'Harbor', description: 'Every note, diagram, and chat unified' },
-  { name: 'Hardware', description: 'Automate key finding at home' },
-  { name: 'Rally', description: 'Find tennis game effortlessly' },
-  {
-    name: 'Project Share',
-    description: 'Stage for students to share their projects',
-  },
-];
 
 /** Profile links, top right, as icons. */
 const PROFILES = [
@@ -164,7 +152,20 @@ export function NewStoryPage() {
                 </LogoLink>{' '}
                 on the Finance Engineering team.
               </p>
-              <p>Outside of work, I enjoy tennis, piano, and travelling.</p>
+              <p>
+                Outside of work, I enjoy tennis, piano, and{' '}
+                <Link
+                  id={PHOTOS_LINK_ID}
+                  href="/photos"
+                  scroll={false}
+                  className="group rounded-sm text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-page dark:text-neutral-100"
+                >
+                  <span className="underline decoration-neutral-300 underline-offset-[3px] transition-colors group-hover:decoration-neutral-500 dark:decoration-neutral-600 dark:group-hover:decoration-neutral-400">
+                    photography
+                  </span>
+                </Link>
+                .
+              </p>
             </section>
           </div>
 
@@ -176,9 +177,11 @@ export function NewStoryPage() {
           >
             {PROJECTS.map(project => (
               <ProjectCard
-                key={project.name}
+                key={project.slug}
                 name={project.name}
                 description={project.description}
+                href={`/projects/${project.slug}`}
+                id={projectLinkId(project.slug)}
               />
             ))}
           </section>

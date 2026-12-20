@@ -47,14 +47,23 @@ export const viewport: Viewport = {
   colorScheme: 'light dark',
 };
 
+/**
+ * `modal` is the `@modal` slot: the travel gallery when `/photos` is opened
+ * from the home page (see `app/@modal`), otherwise nothing.
+ */
 export default function RootLayout({
   children,
+  modal,
 }: Readonly<{
   children: ReactNode;
+  modal: ReactNode;
 }>) {
   return (
     <html lang="en" className={ppMori.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {modal}
+      </body>
     </html>
   );
 }
