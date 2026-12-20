@@ -31,11 +31,13 @@ const DRAG_START = 4;
 /** How far past the first or last photo a drag still goes, as a fraction. */
 const RESIST = 0.3;
 /** Seconds of release speed a throw carries on for before it settles. */
-const THROW = 0.2;
-/** The most speed, in photos a second, a release carries into the settle. */
-const MAX_SPEED = 2.5;
-/** The glide into place after a drag: slower and calmer than `SNAP`. */
+const THROW = 0.3;
+/** The most speed, in photos a second, a release carries into the glide. */
+const MAX_SPEED = 12;
+/** The glide onto a photo after a drag or a scroll: slow and calm. */
 const SETTLE = { type: 'spring', duration: 0.8, bounce: 0 } as const;
+/** How long scrolling must pause, in ms, before the row settles. */
+const SCROLL_END = 140;
 
 /**
  * A slide's width, in CSS: as wide as its photo's shape allows at the row's
@@ -85,8 +87,10 @@ function indexAt(centres: number[], x: number) {
  * The arrow keys, a click on a neighbour, or `index` changing from outside
  * glide the row to a photo. The row can also be dragged: it lifts slightly
  * while held, follows the pointer across as many photos as you like,
- * carries on a little when thrown, and settles on the nearest photo,
- * reporting each photo it passes through `onIndexChange`.
+ * carries on as far as a throw's speed takes it, and settles on the
+ * nearest photo. Two-finger trackpad scrolling and the mouse wheel move it
+ * freely too, settling once they stop. While it moves freely it reports
+ * each photo it passes through `onIndexChange`.
  *
  * The stage is a size container, so the slides are sized from the space it
  * has (`className` gives it its size): as tall as fits, leaving room under
@@ -117,9 +121,16 @@ export function PhotoRow({
   } | null>(null);
   // Set by a drag so the click that ends it doesn't also pick a photo.
   const dragged = useRef(false);
-  // Set when a release has already started the glide to the new photo, so
-  // the index change it causes doesn't start a second one.
-  const settling = useRef(false);
+  // True while a drag, a scroll or the glide after one moves the row
+  // freely. Meanwhile the row reports the photo nearest the centre as it
+  // goes, rather than gliding to `index`.
+  const free = useRef(false);
+  // The last photo the row reported, to tell its own index changes from
+  // ones made outside (thumbnails, arrow keys).
+  const reported = useRef(index);
+  const glideId = useRef(0);
+  const report = useRef(onIndexChange);
+  const stage = useRef<HTMLDivElement>(null);
   // The row's position, as a fractional photo index, so it can glide.
   const position = useMotionValue(index);
   // The row's scale: 1 at rest, `LIFTED` while it is held.
@@ -128,6 +139,85 @@ export function PhotoRow({
 
   const last = photos.length - 1;
   const clamp = (i: number) => Math.max(0, Math.min(last, i));
+
+  useEffect(() => {
+    report.current = onIndexChange;
+  });
+
+  // Each slide's centre in px, so drags and scrolls can turn pixels into
+  // photos. Measured when needed: layout ignores the row's transform.
+  const measure = () =>
+    [...(track.current?.children ?? [])].map(slide =>
+      slide instanceof HTMLElement
+        ? slide.offsetLeft + slide.offsetWidth / 2
+        : 0,
+    );
+
+  // Report the photo nearest the centre while the row moves freely.
+  useEffect(
+    () =>
+      position.on('change', p => {
+        if (!free.current) return;
+        const nearest = Math.max(0, Math.min(last, Math.round(p)));
+        if (nearest === reported.current) return;
+        reported.current = nearest;
+        report.current(nearest);
+      }),
+    [position, last],
+  );
+
+  // Glide onto a photo at the end of a drag or a scroll, starting at the
+  // row's own speed so there is no jolt.
+  const glideTo = (target: number, velocity: number) => {
+    const id = ++glideId.current;
+    free.current = true;
+    if (target !== reported.current) {
+      reported.current = target;
+      report.current(target);
+    }
+    animate(position, target, reduce ? INSTANT : { ...SETTLE, velocity }).then(
+      () => {
+        if (glideId.current === id) free.current = false;
+      },
+    );
+  };
+
+  // Two-finger scrolling on a trackpad (and a mouse wheel) moves the row
+  // freely, with the system's own momentum; once it stops, the row settles
+  // on the nearest photo. React's wheel events can't cancel the page's own
+  // scrolling, so this listens directly.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onWheel = (event: WheelEvent) => {
+      const delta =
+        Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+          ? event.deltaX
+          : event.deltaY;
+      if (!delta || drag.current?.moved) return;
+      event.preventDefault();
+      const centres = measure();
+      if (centres.length < 2) return;
+      // Lines (some mouse wheels) to px.
+      const px = event.deltaMode === 1 ? delta * 40 : delta;
+      ++glideId.current;
+      free.current = true;
+      position.stop();
+      const next = indexAt(centres, pointAt(centres, position.get()) + px);
+      position.set(Math.max(0, Math.min(last, next)));
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => glideTo(clamp(Math.round(position.get())), 0),
+        SCROLL_END,
+      );
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      clearTimeout(timer);
+    };
+  });
 
   useEffect(() => {
     if (!isPresent) return;
@@ -139,14 +229,14 @@ export function PhotoRow({
     return () => window.removeEventListener('keydown', onKey);
   }, [isPresent, index, last, onIndexChange]);
 
-  // Glide to the new photo. A spring, so quick presses retarget smoothly
-  // instead of restarting. While a drag is on, the drag moves the row.
+  // Glide to a photo picked from outside (arrow keys, thumbnails). A
+  // spring, so quick presses retarget smoothly instead of restarting.
+  // Index changes the row reported itself, while moving freely, are skipped.
   useEffect(() => {
-    if (drag.current?.moved) return;
-    if (settling.current) {
-      settling.current = false;
-      return;
-    }
+    if (free.current && index === reported.current) return;
+    ++glideId.current;
+    free.current = false;
+    reported.current = index;
     const controls = animate(position, index, reduce ? INSTANT : SNAP);
     return () => controls.stop();
   }, [index, position, reduce]);
@@ -165,12 +255,7 @@ export function PhotoRow({
     // One pointer at a time, so a second finger can't make the row jump.
     if (!event.isPrimary || drag.current) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    // Each slide's centre in px, so the drag can turn pixels into photos.
-    const centres = [...(track.current?.children ?? [])].map(slide =>
-      slide instanceof HTMLElement
-        ? slide.offsetLeft + slide.offsetWidth / 2
-        : 0,
-    );
+    const centres = measure();
     if (centres.length < 2) return;
     dragged.current = false;
     drag.current = {
@@ -192,6 +277,8 @@ export function PhotoRow({
       // pointer so the drag carries on outside the stage, and lift.
       current.moved = true;
       dragged.current = true;
+      ++glideId.current;
+      free.current = true;
       position.stop();
       current.from = position.get();
       current.x = event.clientX;
@@ -205,8 +292,6 @@ export function PhotoRow({
     const next =
       raw < 0 ? raw * RESIST : raw > last ? last + (raw - last) * RESIST : raw;
     position.set(next);
-    const nearest = clamp(Math.round(next));
-    if (nearest !== index) onIndexChange(nearest);
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLElement>) => {
@@ -215,31 +300,18 @@ export function PhotoRow({
     drag.current = null;
     if (!current.moved) return;
     animate(lift, 1, reduce ? INSTANT : LIFT);
-    // A throw carries on for a moment, then settles on the photo nearest to
-    // where it would land, at most one past the one under the pointer. The
-    // glide starts at the row's speed (capped), so there's no jolt on
-    // release, and eases in calmly.
-    const here = position.get();
+    // A throw carries on as far as its speed takes it, then settles on the
+    // photo nearest to where it would land.
     const speed = Math.max(
       -MAX_SPEED,
       Math.min(MAX_SPEED, position.getVelocity()),
     );
-    const nearest = Math.round(here);
-    const landing = Math.round(here + speed * THROW);
-    const target = clamp(Math.max(nearest - 1, Math.min(nearest + 1, landing)));
-    if (target !== index) {
-      settling.current = true;
-      onIndexChange(target);
-    }
-    animate(
-      position,
-      target,
-      reduce ? INSTANT : { ...SETTLE, velocity: speed },
-    );
+    glideTo(clamp(Math.round(position.get() + speed * THROW)), speed);
   };
 
   return (
     <motion.div
+      ref={stage}
       {...settle}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

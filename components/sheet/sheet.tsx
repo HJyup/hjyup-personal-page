@@ -231,29 +231,72 @@ export function SheetHeader({
   );
 }
 
-/** The room: the current photo, blurred and mostly darkened. */
+/** How long, in ms, the photo must stay put before the room changes. */
+const BACKDROP_DELAY = 250;
+/** How long, in seconds, a new photo takes to fade into the room. */
+const BACKDROP_FADE = 0.6;
+
+/**
+ * The room: the current photo, blurred and mostly darkened. A new photo
+ * fades in over the last one, and the room only follows once the photo
+ * stays put for a moment. There are never more than two layers: a fast
+ * scroll past many photos would otherwise stack a full-screen blurred
+ * layer for each, more than the graphics card can draw in time, and parts
+ * of the screen would blink out.
+ */
 function Backdrop({ src }: { src: string }) {
+  const [front, setFront] = useState(src);
+  const [back, setBack] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (src === front) return;
+    const timer = setTimeout(() => {
+      setBack(front);
+      setFront(src);
+    }, BACKDROP_DELAY);
+    return () => clearTimeout(timer);
+  }, [src, front]);
+
+  // Drop the old layer once the new one has faded in over it.
+  useEffect(() => {
+    if (!back) return;
+    const timer = setTimeout(() => setBack(null), BACKDROP_FADE * 1000);
+    return () => clearTimeout(timer);
+  }, [back, front]);
+
   return (
     <div aria-hidden className="absolute inset-0 -z-10 overflow-clip">
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={src}
-          className="absolute inset-[-10%]"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.6, ease: 'easeInOut' }}
-        >
-          <Image
-            src={src}
-            alt=""
-            fill
-            sizes="128px"
-            className="object-cover blur-2xl"
-          />
-        </motion.div>
-      </AnimatePresence>
+      {back && <BackdropLayer src={back} />}
+      <motion.div
+        key={front}
+        className="absolute inset-[-10%]"
+        initial={back ? { opacity: 0 } : false}
+        animate={{ opacity: 1 }}
+        transition={{ duration: BACKDROP_FADE, ease: 'easeInOut' }}
+      >
+        <BackdropImage src={front} />
+      </motion.div>
       <div className="absolute inset-0 bg-black/80" />
     </div>
+  );
+}
+
+function BackdropLayer({ src }: { src: string }) {
+  return (
+    <div className="absolute inset-[-10%]">
+      <BackdropImage src={src} />
+    </div>
+  );
+}
+
+function BackdropImage({ src }: { src: string }) {
+  return (
+    <Image
+      src={src}
+      alt=""
+      fill
+      sizes="128px"
+      className="object-cover blur-2xl"
+    />
   );
 }
