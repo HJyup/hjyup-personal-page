@@ -138,7 +138,10 @@ export function NewStoryPage() {
             </div>
             <p>
               Studying CS & AI at the{' '}
-              <LogoLink href="https://www.ed.ac.uk" logo="/logo/uni-of-ed.webp">
+              <LogoLink
+                href="https://www.ed.ac.uk"
+                logo="/logo/university-of-edinburgh.webp"
+              >
                 University of Edinburgh
               </LogoLink>
               . Previously interned at{' '}
@@ -146,6 +149,8 @@ export function NewStoryPage() {
                 Wise
               </LogoLink>
               , making developers&apos; lives easier, and{' '}
+              {/* Phones get the shorter sentence. */}
+              <span className="hidden sm:inline">worked full-time at </span>
               <LogoLink
                 href="https://solidgate.com"
                 logo="/logo/solidgate.png"
