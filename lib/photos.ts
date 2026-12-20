@@ -16,16 +16,10 @@ const LONDON = 'London, United Kingdom';
 /** The photo library at `/photos`, from `public/photos`. */
 export const PHOTOS: Photo[] = [
   {
-    src: '/photos/edinburgh-castle.webp',
-    ratio: 3213 / 5712,
-    caption: EDINBURGH,
-    alt: 'Edinburgh Castle',
-  },
-  {
-    src: '/photos/paris-buildings.webp',
-    ratio: 2268 / 4032,
-    caption: 'Paris, France',
-    alt: 'Buildings in Paris',
+    src: '/photos/london-skyline.webp',
+    ratio: 4284 / 5712,
+    caption: LONDON,
+    alt: 'The London skyline',
   },
   {
     src: '/photos/scotland-village.webp',
@@ -34,10 +28,10 @@ export const PHOTOS: Photo[] = [
     alt: 'A village in Scotland',
   },
   {
-    src: '/photos/london-st-pauls.webp',
-    ratio: 3024 / 4032,
-    caption: LONDON,
-    alt: "St Paul's Cathedral at dusk",
+    src: '/photos/rocks-blanes.webp',
+    ratio: 4284 / 5712,
+    caption: 'Blanes, Spain',
+    alt: 'Coast in Blanes',
   },
   {
     src: '/photos/malta-tower.webp',
@@ -46,22 +40,10 @@ export const PHOTOS: Photo[] = [
     alt: 'A stone watchtower on the sandstone coast of Malta',
   },
   {
-    src: '/photos/edinburgh-dean-village.webp',
+    src: '/photos/edinburgh-restaurant.webp',
     ratio: 2268 / 4032,
     caption: EDINBURGH,
-    alt: 'Dean Village',
-  },
-  {
-    src: '/photos/tenerife-waves.webp',
-    ratio: 2268 / 4032,
-    caption: 'Tenerife, Spain',
-    alt: 'Waves in Tenerife',
-  },
-  {
-    src: '/photos/london-skyline.webp',
-    ratio: 4284 / 5712,
-    caption: LONDON,
-    alt: 'The London skyline',
+    alt: 'A restaurant in Edinburgh',
   },
   {
     src: '/photos/malta-dogs.webp',
@@ -70,16 +52,40 @@ export const PHOTOS: Photo[] = [
     alt: 'Dogs in Malta',
   },
   {
+    src: '/photos/paris-buildings.webp',
+    ratio: 2268 / 4032,
+    caption: 'Paris, France',
+    alt: 'Buildings in Paris',
+  },
+  {
+    src: '/photos/edinburgh-dean-village.webp',
+    ratio: 2268 / 4032,
+    caption: EDINBURGH,
+    alt: 'Dean Village',
+  },
+  {
+    src: '/photos/london-st-pauls.webp',
+    ratio: 3024 / 4032,
+    caption: LONDON,
+    alt: "St Paul's Cathedral at dusk",
+  },
+  {
+    src: '/photos/tenerife-waves.webp',
+    ratio: 3024 / 4032,
+    caption: 'Tenerife, Spain',
+    alt: 'Waves in Tenerife',
+  },
+  {
     src: '/photos/edinburgh-view.webp',
     ratio: 2268 / 4032,
     caption: EDINBURGH,
     alt: 'A view over Edinburgh',
   },
   {
-    src: '/photos/edinburgh-restaurant.webp',
-    ratio: 2268 / 4032,
+    src: '/photos/edinburgh-castle.webp',
+    ratio: 3213 / 5712,
     caption: EDINBURGH,
-    alt: 'A restaurant in Edinburgh',
+    alt: 'Edinburgh Castle',
   },
 ];
 
