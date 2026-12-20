@@ -96,88 +96,93 @@ export function NewStoryPage() {
     // the wave sits on a layer behind the page.
     <div className="flex min-h-dvh flex-col text-neutral-900 [--wave-height:clamp(200px,32vh,340px)] dark:text-neutral-100">
       <main className="flex flex-1 flex-col bg-page px-6 pt-10 sm:px-10 sm:pt-12 lg:pt-14">
-        <div className="mx-auto w-full">
-          <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Danyil Butov
-            </h1>
-            <nav aria-label="Profiles" className="flex items-center gap-3">
-              {PROFILES.map(({ label, href, Icon }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                  className="rounded-sm text-neutral-500 transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-page dark:text-neutral-400 dark:hover:text-neutral-100"
-                >
-                  <Icon size={20} stroke={1.5} aria-hidden />
-                </a>
-              ))}
-            </nav>
-          </header>
+        {/* Full width up to a laptop or a 14" MacBook, then capped and
+            centred, so wide monitors get margins instead of huge cards and
+            icons far from the name. The wave still runs edge to edge. */}
+        <div className="mx-auto w-full max-w-[1440px]">
+          <div>
+            <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <h1 className="text-2xl font-semibold tracking-tight">
+                Danyil Butov
+              </h1>
+              <nav aria-label="Profiles" className="flex items-center gap-3">
+                {PROFILES.map(({ label, href, Icon }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className="rounded-sm text-neutral-500 transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-page dark:text-neutral-400 dark:hover:text-neutral-100"
+                  >
+                    <Icon size={20} stroke={1.5} aria-hidden />
+                  </a>
+                ))}
+              </nav>
+            </header>
 
-          <section
-            aria-label="About"
-            className="mt-7 max-w-2xl space-y-3 text-[14px] leading-6 text-neutral-700 dark:text-neutral-300"
-          >
-            <div>
+            <section
+              aria-label="About"
+              className="mt-7 max-w-2xl space-y-3 text-[14px] leading-6 text-neutral-700 dark:text-neutral-300"
+            >
+              <div>
+                <p>
+                  Incoming software engineer at{' '}
+                  <LogoLink href="https://stripe.com" logo="/logo/stripe.png">
+                    Stripe
+                  </LogoLink>
+                  .
+                </p>
+                <p className="pl-2">
+                  <span aria-hidden className="mr-2 text-neutral-400">
+                    –
+                  </span>
+                  Placeholder for a highlight, an award or the team
+                </p>
+              </div>
               <p>
-                Incoming software engineer at{' '}
-                <LogoLink href="https://stripe.com" logo="/logo/stripe.png">
-                  Stripe
+                Studying CS & AI at the{' '}
+                <LogoLink
+                  href="https://www.ed.ac.uk"
+                  logo="/logo/university-of-edinburgh.webp"
+                >
+                  University of Edinburgh
                 </LogoLink>
-                .
+                . Previously interned at{' '}
+                <LogoLink href="https://wise.com" logo="/logo/wise.png">
+                  Wise
+                </LogoLink>
+                , making developers&apos; lives easier, and{' '}
+                {/* Phones get the shorter sentence. */}
+                <span className="hidden sm:inline">worked full-time at </span>
+                <LogoLink
+                  href="https://solidgate.com"
+                  logo="/logo/solidgate.png"
+                  border
+                >
+                  Solidgate
+                </LogoLink>{' '}
+                on the Finance Engineering team.
               </p>
-              <p className="pl-2">
-                <span aria-hidden className="mr-2 text-neutral-400">
-                  –
-                </span>
-                Placeholder for a highlight, an award or the team
-              </p>
-            </div>
-            <p>
-              Studying CS & AI at the{' '}
-              <LogoLink
-                href="https://www.ed.ac.uk"
-                logo="/logo/university-of-edinburgh.webp"
-              >
-                University of Edinburgh
-              </LogoLink>
-              . Previously interned at{' '}
-              <LogoLink href="https://wise.com" logo="/logo/wise.png">
-                Wise
-              </LogoLink>
-              , making developers&apos; lives easier, and{' '}
-              {/* Phones get the shorter sentence. */}
-              <span className="hidden sm:inline">worked full-time at </span>
-              <LogoLink
-                href="https://solidgate.com"
-                logo="/logo/solidgate.png"
-                border
-              >
-                Solidgate
-              </LogoLink>{' '}
-              on the Finance Engineering team.
-            </p>
-            <p>Outside of work, I enjoy tennis, piano, and travelling.</p>
+              <p>Outside of work, I enjoy tennis, piano, and travelling.</p>
+            </section>
+          </div>
+
+          {/* Full width, past the text column on purpose so the images have
+            room: three across from 1024px, two from 640px, one on phones. */}
+          <section
+            aria-label="Projects"
+            className="mt-12 grid w-full grid-cols-1 gap-x-1 gap-y-6 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {PROJECTS.map(project => (
+              <ProjectCard
+                key={project.name}
+                name={project.name}
+                description={project.description}
+              />
+            ))}
           </section>
         </div>
-
-        {/* A full-width row of three, past the text column on purpose so
-            the images have room; they stack on phones. */}
-        <section
-          aria-label="Projects"
-          className="mt-12 grid w-full grid-cols-1 gap-x-1 gap-y-6 md:grid-cols-3"
-        >
-          {PROJECTS.map(project => (
-            <ProjectCard
-              key={project.name}
-              name={project.name}
-              description={project.description}
-            />
-          ))}
-        </section>
       </main>
 
       <WaveFooter className="h-[var(--wave-height)]" />
