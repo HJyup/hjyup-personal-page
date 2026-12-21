@@ -23,8 +23,10 @@ const UNDERLINE =
   'underline decoration-neutral-300 underline-offset-[3px] transition-colors group-hover:decoration-neutral-500 dark:decoration-neutral-600 dark:group-hover:decoration-neutral-400';
 
 /**
- * An inline logo followed by an underlined name, all one link that never
- * breaks across lines: the logo and the whole name always move together. `border`
+ * An inline logo followed by an underlined name, all one link. The logo is
+ * glued to the name's first word, so it never sits alone at a line's end.
+ * From `sm` up the whole name stays on one line too; on phones the rest of a
+ * long name can wrap, so narrow lines don't end early with big gaps. `border`
  * gives the logo a faint edge in dark mode, for a logo that is itself dark
  * and would otherwise melt into the page (Solidgate's black tile).
  */
@@ -39,6 +41,7 @@ function LogoLink({
   border?: boolean;
   children: string;
 }) {
+  const [first, ...rest] = children.split(' ');
   return (
     <a
       href={href}
@@ -46,19 +49,24 @@ function LogoLink({
       rel="noopener noreferrer"
       className="group text-neutral-900 dark:text-neutral-100"
     >
-      <span className="whitespace-nowrap">
-        <Image
-          src={logo}
-          alt=""
-          width={16}
-          height={16}
-          className={cn(
-            'mr-1 inline-block h-4 w-4 shrink-0 rounded object-contain align-[-2px]',
-            border &&
-              'dark:outline dark:outline-1 dark:-outline-offset-1 dark:outline-white/10',
-          )}
-        />
-        <span className={UNDERLINE}>{children}</span>
+      <span className="sm:whitespace-nowrap">
+        <span className="whitespace-nowrap">
+          <Image
+            src={logo}
+            alt=""
+            width={16}
+            height={16}
+            className={cn(
+              'mr-1 inline-block h-4 w-4 shrink-0 rounded object-contain align-[-2px]',
+              border &&
+                'dark:outline dark:outline-1 dark:-outline-offset-1 dark:outline-white/10',
+            )}
+          />
+          <span className={UNDERLINE}>{first}</span>
+        </span>
+        {rest.length > 0 && (
+          <span className={UNDERLINE}>{` ${rest.join(' ')}`}</span>
+        )}
       </span>
     </a>
   );
@@ -99,7 +107,7 @@ export function NewStoryPage() {
             {/* A slim top bar: a small round button on the left, profiles on
                 the right. The text and the bar sit in from the edges; the
                 project grid runs almost edge to edge below them. */}
-            <header className="flex h-8 items-center justify-between px-2.5">
+            <header className="flex h-8 items-center justify-between px-1 md:px-2.5">
               <MenuDot />
               <nav aria-label="Profiles" className="flex items-center gap-3">
                 {PROFILES.map(({ label, href, Icon }) => (
@@ -125,7 +133,7 @@ export function NewStoryPage() {
                 the icons. */}
             <section
               aria-label="About"
-              className="mt-[24px] max-w-[35rem] space-y-3 text-pretty px-2.5 text-[14px] leading-5 text-neutral-600 sm:mt-[30px] dark:text-neutral-400"
+              className="mt-[24px] max-w-[35rem] space-y-3 px-1 sm:text-pretty md:px-2.5 text-[14px] leading-5 text-neutral-600 sm:mt-[30px] dark:text-neutral-400"
             >
               <div>
                 <p className="text-neutral-900 dark:text-neutral-100">
