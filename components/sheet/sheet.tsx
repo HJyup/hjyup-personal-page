@@ -188,7 +188,7 @@ export function Sheet({
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute right-3 top-3 z-10 rounded-full bg-black/30 p-2 text-neutral-300 backdrop-blur-sm transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:right-4 sm:top-4"
+        className="absolute right-3 top-3 z-10 rounded-lg bg-black/30 p-2 text-neutral-300 backdrop-blur-sm transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:right-4 sm:top-4"
       >
         <IconX size={20} stroke={1.5} aria-hidden />
       </button>

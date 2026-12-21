@@ -65,23 +65,6 @@ function LogoLink({
   );
 }
 
-/**
- * A small dot in a round button, top left. It only answers to hover and
- * press for now; it will open something later.
- */
-function MenuDot() {
-  return (
-    <button
-      type="button"
-      aria-label="Menu, coming soon"
-      // Pulled left so the dot, not the button, lines up with the text.
-      className="group -ml-[13px] grid size-8 place-items-center rounded-full transition-[background-color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 active:scale-95 [@media(hover:hover)]:hover:bg-neutral-100 dark:[@media(hover:hover)]:hover:bg-neutral-800"
-    >
-      <span className="size-1 rounded-full bg-neutral-400 transition-colors duration-150 group-hover:bg-neutral-900 dark:bg-neutral-500 dark:group-hover:bg-neutral-100" />
-    </button>
-  );
-}
-
 export function NewStoryPage() {
   return (
     // One screen: the content above, the sea below. `--wave-height` is the
@@ -90,19 +73,25 @@ export function NewStoryPage() {
     // (see WaveFooter) can't show through a hairline seam between the page
     // and the footer, which sits at a fractional pixel on most screens.
     <div className="flex min-h-dvh flex-col bg-page text-neutral-900 [--wave-height:clamp(140px,22vh,230px)] dark:text-neutral-100">
-      <main className="flex flex-1 flex-col bg-page px-2 pb-16 pt-4">
-        {/* Almost edge to edge: the grid sits 6px in, the text 20px. Only
-            screens wider than 1920px get margins, so cards don't grow huge
-            and the icons don't drift far from everything. The wave still
-            runs edge to edge. */}
+      <main className="flex flex-1 flex-col bg-page px-3.5 pb-16 pt-8 sm:pt-10">
+        {/* One left line for everything, at every size: the name, the text
+            and the project titles start 18px in, the images 14px (the
+            titles sit 4px inside them). Only screens wider than 1920px get
+            margins. The wave still runs edge to edge. */}
         <div className="mx-auto w-full max-w-[1920px]">
-          <div className="md:px-1.5">
-            {/* A slim top bar: a small round button on the left, profiles on
-                the right. The text and the bar sit in from the edges; the
-                project grid runs almost edge to edge below them. */}
-            <header className="flex h-8 items-center justify-between px-1 md:px-2.5">
-              <MenuDot />
-              <nav aria-label="Profiles" className="flex items-center gap-3">
+          <div>
+            {/* The name on the left, profiles on the right, in one row at the
+                top. The icons' 32px hover squares hang over the row (the
+                negative margins) so the row is only as tall as the name, and
+                the icons themselves end on the 18px line on the right. */}
+            <header className="flex items-center justify-between gap-6 px-1">
+              <h1 className="text-lg font-semibold leading-5 tracking-tight text-neutral-900 dark:text-neutral-100">
+                Danyil Butov
+              </h1>
+              <nav
+                aria-label="Profiles"
+                className="-my-1.5 -mr-1.5 flex items-center"
+              >
                 {PROFILES.map(({ label, href, Icon }) => (
                   <a
                     key={label}
@@ -110,7 +99,7 @@ export function NewStoryPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
-                    className="rounded-sm text-neutral-500 transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-page dark:text-neutral-400 dark:hover:text-neutral-100"
+                    className="grid size-8 place-items-center rounded-lg text-neutral-500 transition-[color,background-color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 active:scale-95 dark:text-neutral-400 [@media(hover:hover)]:hover:bg-neutral-100 [@media(hover:hover)]:hover:text-neutral-900 dark:[@media(hover:hover)]:hover:bg-neutral-800 dark:[@media(hover:hover)]:hover:text-neutral-100"
                   >
                     <Icon size={20} stroke={1.5} aria-hidden />
                   </a>
@@ -121,16 +110,13 @@ export function NewStoryPage() {
             {/* Who, then what before, then the rest. The opening line is
                 brighter so it reads first; lines stay short enough to read
                 comfortably. */}
-            {/* As far below the top bar's icons as the projects are below
-                this text: the projects' margin less the 6px of bar under
-                the icons. */}
             <section
               aria-label="About"
-              className="mt-[24px] max-w-[35rem] space-y-3 px-1 sm:text-pretty md:px-2.5 text-[14px] leading-5 text-neutral-600 sm:mt-[30px] dark:text-neutral-400"
+              className="mt-4 max-w-[35rem] space-y-3 px-1 sm:text-pretty text-[14px] leading-5 text-neutral-600 dark:text-neutral-400"
             >
               <div>
                 <p className="text-neutral-900 dark:text-neutral-100">
-                  I&apos;m Danyil Butov, a CS & AI student at the{' '}
+                  CS & AI student at the{' '}
                   <LogoLink
                     href="https://www.ed.ac.uk"
                     logo="/logo/university-of-edinburgh.webp"
