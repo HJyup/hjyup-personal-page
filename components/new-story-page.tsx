@@ -23,10 +23,9 @@ const UNDERLINE =
   'underline decoration-neutral-300 underline-offset-[3px] transition-colors group-hover:decoration-neutral-500 dark:decoration-neutral-600 dark:group-hover:decoration-neutral-400';
 
 /**
- * An inline logo followed by an underlined name, all one link. The logo is
- * glued to the name's first word, so it never sits alone at a line's end.
- * From `sm` up the whole name stays on one line too; on phones the rest of a
- * long name can wrap, so narrow lines don't end early with big gaps. `border`
+ * An inline logo followed by an underlined name, all one link that never
+ * breaks across lines, on any screen: the logo and the whole name always
+ * move together. `border`
  * gives the logo a faint edge in dark mode, for a logo that is itself dark
  * and would otherwise melt into the page (Solidgate's black tile).
  */
@@ -41,7 +40,6 @@ function LogoLink({
   border?: boolean;
   children: string;
 }) {
-  const [first, ...rest] = children.split(' ');
   return (
     <a
       href={href}
@@ -49,24 +47,19 @@ function LogoLink({
       rel="noopener noreferrer"
       className="group text-neutral-900 dark:text-neutral-100"
     >
-      <span className="sm:whitespace-nowrap">
-        <span className="whitespace-nowrap">
-          <Image
-            src={logo}
-            alt=""
-            width={16}
-            height={16}
-            className={cn(
-              'mr-1 inline-block h-4 w-4 shrink-0 rounded object-contain align-[-2px]',
-              border &&
-                'dark:outline dark:outline-1 dark:-outline-offset-1 dark:outline-white/10',
-            )}
-          />
-          <span className={UNDERLINE}>{first}</span>
-        </span>
-        {rest.length > 0 && (
-          <span className={UNDERLINE}>{` ${rest.join(' ')}`}</span>
-        )}
+      <span className="whitespace-nowrap">
+        <Image
+          src={logo}
+          alt=""
+          width={16}
+          height={16}
+          className={cn(
+            'mr-1 inline-block h-4 w-4 shrink-0 rounded object-contain align-[-2px]',
+            border &&
+              'dark:outline dark:outline-1 dark:-outline-offset-1 dark:outline-white/10',
+          )}
+        />
+        <span className={UNDERLINE}>{children}</span>
       </span>
     </a>
   );
