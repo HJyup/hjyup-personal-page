@@ -17,7 +17,7 @@ export const metadata: Metadata = {
  */
 export default function NotFound() {
   return (
-    <div className="flex min-h-dvh flex-col text-neutral-900 [--wave-height:clamp(200px,32vh,340px)] dark:text-neutral-100">
+    <div className="flex min-h-dvh flex-col bg-page text-neutral-900 [--wave-height:clamp(140px,22vh,230px)] dark:text-neutral-100">
       <main className="flex flex-1 flex-col items-center justify-center bg-page px-6 py-16 text-center">
         <h1 className="text-balance text-2xl font-semibold tracking-tight">
           Looks like you drifted off course
